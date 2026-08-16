@@ -1,0 +1,32 @@
+{
+  "name": "codesense-academy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CodeSense Academy — Microservice-based learning platform",
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:public": "pnpm --filter @codesense/public-app dev",
+    "dev:student": "pnpm --filter @codesense/student-app dev",
+    "dev:gateway": "pnpm --filter @codesense/api-gateway dev",
+    "dev:services": "turbo run dev --filter=\"./services/*\"",
+    "dev:apps": "turbo run dev --filter=\"./apps/*\"",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "test:integration": "turbo run test:integration",
+    "typecheck": "turbo run typecheck",
+    "clean": "turbo run clean",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,css,md}\""
+  },
+  "devDependencies": {
+    "turbo": "^2.4.0",
+    "prettier": "^3.3.0",
+    "typescript": "^5.5.0",
+    "@types/node": "^20.14.0"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "packageManager": "pnpm@9.15.0"
+}
