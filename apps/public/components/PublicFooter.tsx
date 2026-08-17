@@ -23,7 +23,7 @@ export function PublicFooter() {
           <Link href="/courses" className="text-sm text-on-surface-variant hover:text-primary transition-colors">
             All Courses
           </Link>
-          <Link href="/paths" className="text-sm text-on-surface-variant hover:text-primary transition-colors">
+          <Link href="/learning-paths" className="text-sm text-on-surface-variant hover:text-primary transition-colors">
             Learning Paths
           </Link>
           <Link href="/hall-of-fame" className="text-sm text-on-surface-variant hover:text-primary transition-colors">

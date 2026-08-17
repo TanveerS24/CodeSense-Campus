@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '@codesense/auth';
 import { StudentShell } from '../../components/StudentShell';
 
 interface Message {
@@ -15,28 +16,42 @@ interface Message {
 }
 
 export default function AdvisorPage() {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      role: 'advisor',
-      content: "Hello Jane! I'm your CodeSense AI Career & Learning Advisor. Based on your current progress in Rust and Systems Programming, I've analyzed your skill profile. How can I assist you with your career goals today?",
-      recommendations: [
-        {
-          title: 'Advanced Rust Systems Architecture',
-          reason: 'Next step: Complete Module 4 to master Box and Arc smart pointer concurrency patterns.',
-          difficulty: 'Advanced',
-          path: '/courses/c1111111-1111-1111-1111-111111111111/learn',
-        },
-        {
-          title: 'Introduction to AWS & Cloud Infrastructure',
-          reason: 'Skill Gap Identified: Deploying your Rust microservices to production AWS ECS clusters.',
-          difficulty: 'Beginner',
-          path: '/courses/c3333333-3333-3333-3333-333333333333/learn',
-        },
-      ],
-    },
-  ]);
+  const { user } = useAuth();
+  const meta = user?.user_metadata || {};
+  const userName = meta.full_name || 'Engineer';
+  const role = meta.profession_role || meta.role || 'STUDENT';
+  const location = [meta.city, meta.state, meta.country].filter(Boolean).join(', ');
+  const goal = meta.goal || 'Master Systems Programming & Backend Microservices';
+
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    // Generate initial personalized greeting and courses based on registered goal & role
+    const initialGreeting = `Hello ${userName}! I'm your CodeSense AI Career & Learning Advisor. I see you're registered as a ${role}${location ? ` from ${location}` : ''} focusing on: "${goal}". Based on your target objective, I have tailored your custom learning pathway below. How can I assist you with your roadmap today?`;
+
+    setMessages([
+      {
+        role: 'advisor',
+        content: initialGreeting,
+        recommendations: [
+          {
+            title: 'Advanced Rust Systems Architecture',
+            reason: `Targeted for your goal: "${goal}". Master zero-cost abstractions, memory management, and concurrent systems.`,
+            difficulty: 'Advanced',
+            path: '/courses/c1111111-1111-1111-1111-111111111111/learn',
+          },
+          {
+            title: 'Distributed Microservices & Cloud Infrastructure',
+            reason: `Directly bridges the gap for ${role}s building scalable production backend services.`,
+            difficulty: 'Intermediate',
+            path: '/courses/c3333333-3333-3333-3333-333333333333/learn',
+          },
+        ],
+      },
+    ]);
+  }, [userName, role, location, goal]);
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,11 +67,11 @@ export default function AdvisorPage() {
         ...prev,
         {
           role: 'advisor',
-          content: `Great question regarding "${userText}". To transition toward a Senior Systems / Platform Engineer role, you should focus on lock-free concurrency, Linux eBPF telemetry, and high-throughput networking. Here is your targeted curriculum roadmap.`,
+          content: `Great question regarding "${userText}". To accelerate your progress toward "${goal}" as a ${role}, I recommend focusing on low-latency architectural patterns, high-concurrency event loops, and end-to-end security compliance.`,
           recommendations: [
             {
               title: 'Web Application Security & Offensive Defense',
-              reason: 'Essential for hardening microservices against adversarial exploits and side-channel leaks.',
+              reason: 'Essential for hardening microservices against adversarial exploits and vulnerability vectors.',
               difficulty: 'Advanced',
               path: '/courses',
             },
@@ -64,7 +79,7 @@ export default function AdvisorPage() {
         },
       ]);
       setLoading(false);
-    }, 1200);
+    }, 1000);
   };
 
   return (

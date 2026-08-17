@@ -2,20 +2,36 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useAuth } from '@codesense/auth';
 import { StudentShell } from '../../components/StudentShell';
 
 export default function StudentDashboardPage() {
+  const { user } = useAuth();
+  const meta = user?.user_metadata || {};
+  const userName = meta.full_name?.split(' ')[0] || 'Engineer';
+  const role = meta.profession_role || meta.role || 'STUDENT';
+  const goal = meta.goal || 'Advanced Rust & Distributed Systems';
+
   return (
     <StudentShell>
       <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
         {/* Welcome Header */}
-        <section>
-          <h2 className="text-2xl md:text-3xl font-bold text-on-surface mb-1 tracking-tight">
-            Welcome back, Jane.
-          </h2>
-          <p className="text-sm md:text-base text-on-surface-variant">
-            You&apos;re making great progress in Advanced Rust Concepts.
-          </p>
+        <section className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h2 className="text-2xl md:text-3xl font-bold text-on-surface mb-1 tracking-tight">
+              Welcome back, {userName}.
+            </h2>
+            <p className="text-sm md:text-base text-on-surface-variant">
+              Role: <span className="text-primary font-mono font-medium">{role}</span> • Goal: <span className="text-[#ffb690]">{goal}</span>
+            </p>
+          </div>
+          <Link
+            href="/advisor"
+            className="self-start md:self-auto px-4 py-2 bg-secondary/10 border border-secondary/30 text-secondary hover:bg-secondary/20 transition-all rounded-lg font-mono text-xs flex items-center gap-2"
+          >
+            <span className="material-symbols-outlined text-base">psychology</span>
+            AI Career Advisor &rarr;
+          </Link>
         </section>
 
         {/* Bento Grid Layout matching Stitch "My Dashboard" */}

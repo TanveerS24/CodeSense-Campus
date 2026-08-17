@@ -1,7 +1,11 @@
 /**
  * CodeSense Academy — API Gateway
  */
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import path from 'path';
+
+dotenv.config({ path: path.resolve(process.cwd(), '../../.env') });
+dotenv.config();
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';

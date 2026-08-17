@@ -17,9 +17,22 @@ export interface AuthState {
   isAuthenticated: boolean;
 }
 
+export interface SignUpMetadata {
+  fullName: string;
+  role?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  goal?: string;
+}
+
 export interface AuthActions {
   signInWithEmail: (email: string, password: string) => Promise<{ error: AuthError | null }>;
-  signUpWithEmail: (email: string, password: string, fullName: string) => Promise<{ error: AuthError | null }>;
+  signUpWithEmail: (
+    email: string,
+    password: string,
+    metadataOrName: string | SignUpMetadata,
+  ) => Promise<{ error: AuthError | null; user?: User | null }>;
   signInWithGoogle: () => Promise<{ error: AuthError | null }>;
   signInWithGitHub: () => Promise<{ error: AuthError | null }>;
   signOut: () => Promise<void>;
@@ -62,14 +75,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error };
   }, [supabase]);
 
-  const signUpWithEmail = useCallback(async (email: string, password: string, fullName: string) => {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { full_name: fullName } },
-    });
-    return { error };
-  }, [supabase]);
+  const signUpWithEmail = useCallback(
+    async (email: string, password: string, metadataOrName: string | SignUpMetadata) => {
+      const meta = typeof metadataOrName === 'string' ? { fullName: metadataOrName } : metadataOrName;
+
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: meta.fullName,
+            role: meta.role || 'STUDENT',
+            profession_role: meta.role || 'STUDENT',
+            city: meta.city || '',
+            state: meta.state || '',
+            country: meta.country || '',
+            goal: meta.goal || '',
+          },
+        },
+      });
+
+      if (error) {
+        return { error, user: null };
+      }
+
+      // Supabase anti-enumeration protection returns an empty identities array when user already exists
+      if (data.user && data.user.identities && data.user.identities.length === 0) {
+        return {
+          error: {
+            name: 'AuthApiError',
+            message: 'An account with this email already exists. Please sign in.',
+            status: 400,
+          } as AuthError,
+          user: null,
+        };
+      }
+
+      return { error: null, user: data.user };
+    },
+    [supabase],
+  );
 
   const signInWithGoogle = useCallback(async () => {
     const { error } = await supabase.auth.signInWithOAuth({

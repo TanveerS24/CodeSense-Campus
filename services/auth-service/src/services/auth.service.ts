@@ -12,9 +12,9 @@ let supabase: SupabaseClient;
 function getClient(): SupabaseClient {
   if (!supabase) {
     const url = process.env.SUPABASE_URL;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
     if (!url || !serviceKey) {
-      throw new Error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
+      throw new Error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_SECRET_KEY)');
     }
     supabase = createClient(url, serviceKey, {
       auth: { autoRefreshToken: false, persistSession: false },

@@ -1,7 +1,11 @@
 /**
  * CodeSense Academy — User Service Server
  */
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import path from 'path';
+
+dotenv.config({ path: path.resolve(process.cwd(), '../../.env') });
+dotenv.config();
 import express from 'express';
 import cors from 'cors';
 import pino from 'pino';

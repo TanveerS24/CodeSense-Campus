@@ -1,11 +1,20 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "concurrency": "25",
   "globalDependencies": ["**/.env.*local"],
   "globalEnv": [
     "NODE_ENV",
     "SUPABASE_URL",
     "SUPABASE_ANON_KEY",
-    "SUPABASE_SERVICE_ROLE_KEY"
+    "SUPABASE_PUBLISHABLE_KEY",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "SUPABASE_SECRET_KEY",
+    "SUPABASE_JWKS_URL",
+    "NEXT_PUBLIC_SUPABASE_URL",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+    "NEXT_PUBLIC_APP_URL",
+    "SITE_URL",
+    "GEMINI_API_KEY"
   ],
   "tasks": {
     "build": {

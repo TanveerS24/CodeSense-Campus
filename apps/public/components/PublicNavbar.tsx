@@ -2,14 +2,23 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '@codesense/auth';
 import { AuthModal } from './AuthModal';
 
 export function PublicNavbar() {
+  const pathname = usePathname();
   const { isAuthenticated, user, signOut } = useAuth();
   const [showAuthModal, setShowAuthModal] = useState(false);
 
   const userName = user?.user_metadata?.full_name || user?.email || 'Student';
+
+  const navLinks = [
+    { label: 'Home', href: '/' },
+    { label: 'Courses', href: '/courses' },
+    { label: 'Learning Paths', href: '/learning-paths' },
+    { label: 'Hall of Fame', href: '/hall-of-fame' },
+  ];
 
   return (
     <>
@@ -23,18 +32,22 @@ export function PublicNavbar() {
 
           {/* Nav */}
           <nav className="hidden md:flex items-center gap-8">
-            <Link href="/" className="text-primary font-semibold border-b-2 border-primary pb-1 text-sm">
-              Home
-            </Link>
-            <Link href="/courses" className="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium">
-              Courses
-            </Link>
-            <Link href="/courses" className="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium">
-              Learning Paths
-            </Link>
-            <Link href="/courses" className="text-on-surface-variant hover:text-primary transition-colors pb-1 text-sm font-medium">
-              Hall of Fame
-            </Link>
+            {navLinks.map((link) => {
+              const isActive = pathname === link.href || (link.href !== '/' && pathname.startsWith(link.href));
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`text-sm font-medium pb-1 transition-colors ${
+                    isActive
+                      ? 'text-primary font-semibold border-b-2 border-primary'
+                      : 'text-on-surface-variant hover:text-primary'
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
           </nav>
 
           {/* Action */}
@@ -44,12 +57,12 @@ export function PublicNavbar() {
                 <span className="hidden sm:inline text-xs font-mono text-on-surface-variant">
                   {userName}
                 </span>
-                <a
-                  href="http://localhost:3001/dashboard"
+                <Link
+                  href="/dashboard"
                   className="px-4 py-2 bg-primary-container text-on-primary-container rounded-lg text-xs font-semibold hover:bg-surface-variant transition-all"
                 >
                   Dashboard
-                </a>
+                </Link>
                 <button
                   onClick={() => signOut()}
                   className="text-xs text-on-surface-variant hover:text-error transition-colors"

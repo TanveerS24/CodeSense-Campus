@@ -79,7 +79,7 @@ export default function CoursesPage() {
     if (!isAuthenticated) {
       setShowAuthModal(true);
     } else {
-      window.location.href = `http://localhost:3001/courses/${course.id}/learn`;
+      window.location.href = `/courses/${course.id}/learn`;
     }
   };
 

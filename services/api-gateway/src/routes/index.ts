@@ -6,8 +6,33 @@ import { createProxyMiddleware, type Options } from 'http-proxy-middleware';
 import { authMiddleware, optionalAuthMiddleware, requireRole } from '../middleware/auth';
 import { logger } from '../logger';
 
+const DEFAULT_SERVICE_URLS: Record<string, string> = {
+  AUTH_SERVICE_URL: 'http://localhost:4001',
+  USER_SERVICE_URL: 'http://localhost:4002',
+  COURSE_SERVICE_URL: 'http://localhost:4003',
+  ENROLLMENT_SERVICE_URL: 'http://localhost:4004',
+  PROGRESS_SERVICE_URL: 'http://localhost:4005',
+  PRACTICE_SERVICE_URL: 'http://localhost:4006',
+  PROJECT_SERVICE_URL: 'http://localhost:4007',
+  ACHIEVEMENT_SERVICE_URL: 'http://localhost:4008',
+  CERTIFICATE_SERVICE_URL: 'http://localhost:4009',
+  COMMERCE_SERVICE_URL: 'http://localhost:4010',
+  PAYMENT_SERVICE_URL: 'http://localhost:4011',
+  DISCOUNT_SERVICE_URL: 'http://localhost:4012',
+  REFERRAL_SERVICE_URL: 'http://localhost:4013',
+  WALLET_SERVICE_URL: 'http://localhost:4014',
+  NOTIFICATION_SERVICE_URL: 'http://localhost:4015',
+  COMMUNICATION_SERVICE_URL: 'http://localhost:4016',
+  FRAUD_SERVICE_URL: 'http://localhost:4017',
+  ANALYTICS_SERVICE_URL: 'http://localhost:4018',
+  AUDIT_SERVICE_URL: 'http://localhost:4019',
+  SUPPORT_SERVICE_URL: 'http://localhost:4020',
+  ADMIN_SERVICE_URL: 'http://localhost:4021',
+  AI_RECOMMENDATION_SERVICE_URL: 'http://localhost:4022',
+};
+
 function proxyToService(envVar: string): Options {
-  const target = process.env[envVar];
+  const target = process.env[envVar] || DEFAULT_SERVICE_URLS[envVar];
   if (!target) {
     logger.warn(`Service URL not configured: ${envVar}`);
   }
