@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import { PublicNavbar } from '../../components/PublicNavbar';
 import { PublicFooter } from '../../components/PublicFooter';
 import { AuthModal } from '../../components/AuthModal';

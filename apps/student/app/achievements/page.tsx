@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { useAuth } from '@codesense/auth';
+import { useUserData } from '@codesense/auth';
 import { StudentShell } from '../../components/StudentShell';
 
 interface AchievementBadge {
@@ -10,50 +10,75 @@ interface AchievementBadge {
   title: string;
   icon: string;
   category: 'Systems' | 'Architecture' | 'Streak' | 'Community';
-  unlockedAt: string | null;
   description: string;
+  requiredXp?: number;
+  requiredStreak?: number;
 }
 
-const BADGES: AchievementBadge[] = [
+const ALL_BADGES: AchievementBadge[] = [
+  {
+    id: 'first-lesson',
+    title: 'Hello Systems Engineer',
+    icon: 'terminal',
+    category: 'Systems',
+    description: 'Enrolled in your first course and completed an initial architecture module.',
+    requiredXp: 25,
+  },
+  {
+    id: 'challenge-solver',
+    title: 'Terminal Problem Solver',
+    icon: 'code',
+    category: 'Systems',
+    description: 'Successfully passed all unit tests and submitted a live terminal coding challenge.',
+    requiredXp: 50,
+  },
+  {
+    id: 'streak-starter',
+    title: 'Daily Streak Starter',
+    icon: 'local_fire_department',
+    category: 'Streak',
+    description: 'Active for consecutive learning days building momentum.',
+    requiredStreak: 3,
+  },
   {
     id: 'rust-pointer-master',
     title: 'Zero-Cost Pointer Master',
     icon: 'memory',
     category: 'Systems',
-    unlockedAt: 'Unlocked Aug 14, 2026',
-    description: 'Successfully completed Module 4: Box, Arc, and RefCell interior mutability concurrency challenges.',
-  },
-  {
-    id: 'streak-champion-30',
-    title: '30-Day Terminal Streak',
-    icon: 'local_fire_department',
-    category: 'Streak',
-    unlockedAt: 'Unlocked Aug 16, 2026',
-    description: 'Submitted verified code solutions for 30 consecutive days without breaking streak.',
+    description: 'Mastered Box, Arc, and RefCell interior mutability concurrency challenges.',
+    requiredXp: 250,
   },
   {
     id: 'microservices-architect',
     title: 'Distributed Systems Pioneer',
     icon: 'hub',
     category: 'Architecture',
-    unlockedAt: 'In Progress (80%)',
-    description: 'Deployed multi-container gRPC service mesh with Kafka event bus.',
+    description: 'Architected and submitted a production capstone microservices project.',
+    requiredXp: 500,
   },
   {
     id: 'ebpf-kernel-profiler',
     title: 'eBPF Kernel Profiler',
     icon: 'speed',
     category: 'Systems',
-    unlockedAt: 'Locked',
     description: 'Attach custom eBPF probes to Linux network sockets and analyze microsecond latency trace points.',
+    requiredXp: 1000,
   },
 ];
 
 export default function AchievementsPage() {
-  const { user } = useAuth();
-  const meta = user?.user_metadata || {};
-  const userName = meta.full_name || 'Engineer';
-  const role = meta.profession_role || meta.role || 'DEVELOPER';
+  const { profile, learningState } = useUserData();
+  const xp = learningState.xp;
+  const streak = learningState.streakDays;
+  const unlockedBadges = ALL_BADGES.filter(
+    (b) =>
+      learningState.unlockedBadgeIds.includes(b.id) ||
+      (b.requiredXp && xp >= b.requiredXp) ||
+      (b.requiredStreak && streak >= b.requiredStreak),
+  );
+
+  const rank = xp > 1000 ? '#48' : xp > 500 ? '#124' : xp > 100 ? '#389' : '#850+';
+  const tier = xp > 1000 ? 'Tier 1: Grandmaster' : xp > 500 ? 'Tier 2: Senior Builder' : xp > 100 ? 'Tier 3: Engineer' : 'Tier 4: Apprentice';
 
   return (
     <StudentShell>
@@ -68,47 +93,51 @@ export default function AchievementsPage() {
               </h2>
             </div>
             <p className="text-sm text-on-surface-variant font-mono">
-              Earn cryptographic skill badges, advance through tiers, and climb the CodeSense Hall of Fame.
+              Achievements and XP for <span className="text-primary font-semibold">{profile.fullName}</span> ({profile.role}).
             </p>
           </div>
 
-          <a
-            href="http://localhost:3000/hall-of-fame"
-            target="_blank"
-            rel="noreferrer"
+          <Link
+            href="/hall-of-fame"
             className="px-4 py-2 bg-[#ffb690] text-[#391400] rounded-lg font-bold text-xs font-mono flex items-center gap-1.5 self-start md:self-auto hover:brightness-110 shadow-md transition-all"
           >
             Public Hall of Fame ↗
-          </a>
+          </Link>
         </section>
 
         {/* User Stats Grid */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-[#142032] border border-white/10 rounded-xl p-5 space-y-1">
             <span className="text-xs font-mono text-on-surface-variant uppercase tracking-wider">Global Rank</span>
-            <div className="text-3xl font-bold text-primary font-mono">#14</div>
-            <p className="text-[11px] text-secondary font-mono">Top 1% Worldwide</p>
+            <div className="text-3xl font-bold text-primary font-mono">{rank}</div>
+            <p className="text-[11px] text-secondary font-mono">{tier}</p>
           </div>
 
           <div className="bg-[#142032] border border-white/10 rounded-xl p-5 space-y-1">
             <span className="text-xs font-mono text-on-surface-variant uppercase tracking-wider">Engineering XP</span>
-            <div className="text-3xl font-bold text-[#ffb690] font-mono">7,420</div>
-            <p className="text-[11px] text-on-surface-variant/80 font-mono">+350 XP this week</p>
+            <div className="text-3xl font-bold text-[#ffb690] font-mono">{xp.toLocaleString()}</div>
+            <p className="text-[11px] text-on-surface-variant/80 font-mono">Earned from real code tests</p>
           </div>
 
           <div className="bg-[#142032] border border-white/10 rounded-xl p-5 space-y-1">
             <span className="text-xs font-mono text-on-surface-variant uppercase tracking-wider">Active Streak</span>
             <div className="text-3xl font-bold text-secondary font-mono flex items-center gap-1">
-              <span>32</span>
+              <span>{streak}</span>
               <span className="text-xl">🔥</span>
             </div>
-            <p className="text-[11px] text-on-surface-variant/80 font-mono">Personal Best: 32 Days</p>
+            <p className="text-[11px] text-on-surface-variant/80 font-mono">
+              {streak === 1 ? '1 Day Active' : `${streak} Days Active`}
+            </p>
           </div>
 
           <div className="bg-[#142032] border border-white/10 rounded-xl p-5 space-y-1">
             <span className="text-xs font-mono text-on-surface-variant uppercase tracking-wider">Badges Unlocked</span>
-            <div className="text-3xl font-bold text-on-surface font-mono">8 / 14</div>
-            <p className="text-[11px] text-primary font-mono">Level 4: Master Builder</p>
+            <div className="text-3xl font-bold text-on-surface font-mono">
+              {unlockedBadges.length} / {ALL_BADGES.length}
+            </div>
+            <p className="text-[11px] text-primary font-mono">
+              {unlockedBadges.length > 0 ? `${unlockedBadges.length} unlocked` : 'Complete lessons to unlock'}
+            </p>
           </div>
         </section>
 
@@ -117,9 +146,8 @@ export default function AchievementsPage() {
           <h3 className="text-lg font-bold text-on-surface font-mono">Your Skill Badges</h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {BADGES.map((badge) => {
-              const isUnlocked = badge.unlockedAt && !badge.unlockedAt.includes('Locked');
-              const isPending = badge.unlockedAt?.includes('In Progress');
+            {ALL_BADGES.map((badge) => {
+              const isUnlocked = unlockedBadges.some((b) => b.id === badge.id);
 
               return (
                 <div
@@ -127,24 +155,20 @@ export default function AchievementsPage() {
                   className={`bg-[#0f1c2e] border rounded-xl p-5 flex items-start gap-4 transition-all ${
                     isUnlocked
                       ? 'border-white/10 hover:border-primary/40'
-                      : isPending
-                      ? 'border-secondary/30 bg-[#0f1c2e]/60'
                       : 'border-white/5 opacity-60'
                   }`}
                 >
                   <div
                     className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
                       isUnlocked
-                        ? 'bg-primary-container text-on-primary-container'
-                        : isPending
-                        ? 'bg-secondary/15 text-secondary'
+                        ? 'bg-primary-container text-on-primary-container shadow-md'
                         : 'bg-white/5 text-on-surface-variant/40'
                     }`}
                   >
                     <span className="material-symbols-outlined text-2xl">{badge.icon}</span>
                   </div>
 
-                  <div className="space-y-1">
+                  <div className="space-y-1 flex-1">
                     <div className="flex items-center gap-2">
                       <h4 className="font-bold text-sm text-on-surface">{badge.title}</h4>
                       <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#142032] border border-white/10 text-on-surface-variant">
@@ -154,17 +178,21 @@ export default function AchievementsPage() {
                     <p className="text-xs text-on-surface-variant leading-relaxed">
                       {badge.description}
                     </p>
-                    <span
-                      className={`text-[11px] font-mono block pt-1 ${
-                        isUnlocked
-                          ? 'text-secondary font-semibold'
-                          : isPending
-                          ? 'text-[#ffb690] font-semibold'
-                          : 'text-on-surface-variant/50'
-                      }`}
-                    >
-                      {badge.unlockedAt}
-                    </span>
+                    <div className="pt-1 flex items-center justify-between text-[11px] font-mono">
+                      <span
+                        className={
+                          isUnlocked ? 'text-secondary font-semibold' : 'text-on-surface-variant/60'
+                        }
+                      >
+                        {isUnlocked ? '✓ Unlocked' : '🔒 Locked'}
+                      </span>
+                      {!isUnlocked && badge.requiredXp && (
+                        <span className="text-[#ffb690] text-[10px]">Requires {badge.requiredXp} XP</span>
+                      )}
+                      {!isUnlocked && badge.requiredStreak && (
+                        <span className="text-secondary text-[10px]">Requires {badge.requiredStreak} Day Streak</span>
+                      )}
+                    </div>
                   </div>
                 </div>
               );

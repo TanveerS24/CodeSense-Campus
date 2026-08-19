@@ -26,9 +26,6 @@ export function PublicFooter() {
           <Link href="/learning-paths" className="text-sm text-on-surface-variant hover:text-primary transition-colors">
             Learning Paths
           </Link>
-          <Link href="/hall-of-fame" className="text-sm text-on-surface-variant hover:text-primary transition-colors">
-            Hall of Fame
-          </Link>
           <Link href="/referrals" className="text-sm text-on-surface-variant hover:text-primary transition-colors">
             Referral Program
           </Link>

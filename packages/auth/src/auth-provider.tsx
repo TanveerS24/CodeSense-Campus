@@ -37,6 +37,79 @@ export interface AuthActions {
   signInWithGitHub: () => Promise<{ error: AuthError | null }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: AuthError | null }>;
+  updateUserMetadata: (metadata: Partial<SignUpMetadata>) => Promise<{ error: AuthError | null; user: User | null }>;
+}
+
+export interface UserProfileInfo {
+  fullName: string;
+  firstName: string;
+  role: string;
+  goal: string;
+  city: string;
+  state: string;
+  country: string;
+  location: string;
+  email: string;
+  initials: string;
+  createdAt: string;
+}
+
+export function resolveUserProfile(user: User | null): UserProfileInfo {
+  if (!user) {
+    return {
+      fullName: 'Engineer',
+      firstName: 'Engineer',
+      role: 'STUDENT',
+      goal: '',
+      city: '',
+      state: '',
+      country: '',
+      location: '',
+      email: '',
+      initials: 'CS',
+      createdAt: '',
+    };
+  }
+
+  const meta = user.user_metadata || {};
+  const email = user.email || '';
+  const fullName =
+    meta.full_name ||
+    meta.fullName ||
+    meta.name ||
+    meta.preferred_username ||
+    (email ? email.split('@')[0] : 'Engineer');
+
+  const firstName = fullName.split(' ')[0] || 'Engineer';
+  const role = meta.profession_role || meta.role || 'STUDENT';
+  const goal = meta.goal || '';
+  const city = meta.city || '';
+  const state = meta.state || '';
+  const country = meta.country || '';
+  const location = [city, state, country].filter(Boolean).join(', ');
+  
+  const initials =
+    fullName
+      .split(' ')
+      .map((n: string) => n[0])
+      .filter(Boolean)
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'CS';
+
+  return {
+    fullName,
+    firstName,
+    role,
+    goal,
+    city,
+    state,
+    country,
+    location,
+    email,
+    initials,
+    createdAt: user.created_at || '',
+  };
 }
 
 export type AuthContextType = AuthState & AuthActions;
@@ -143,6 +216,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error };
   }, [supabase]);
 
+  const updateUserMetadata = useCallback(
+    async (metadata: Partial<SignUpMetadata>) => {
+      const dataToUpdate: Record<string, any> = {};
+      if (metadata.fullName !== undefined) dataToUpdate.full_name = metadata.fullName;
+      if (metadata.role !== undefined) {
+        dataToUpdate.role = metadata.role;
+        dataToUpdate.profession_role = metadata.role;
+      }
+      if (metadata.goal !== undefined) dataToUpdate.goal = metadata.goal;
+      if (metadata.city !== undefined) dataToUpdate.city = metadata.city;
+      if (metadata.state !== undefined) dataToUpdate.state = metadata.state;
+      if (metadata.country !== undefined) dataToUpdate.country = metadata.country;
+
+      const { data, error } = await supabase.auth.updateUser({
+        data: dataToUpdate,
+      });
+
+      if (data?.user) {
+        setUser(data.user);
+      }
+
+      return { error, user: data?.user ?? null };
+    },
+    [supabase],
+  );
+
   const value: AuthContextType = {
     user,
     session,
@@ -154,6 +253,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     signInWithGitHub,
     signOut,
     resetPassword,
+    updateUserMetadata,
   };
 
   return (

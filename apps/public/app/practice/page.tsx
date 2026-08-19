@@ -1,9 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useUserData } from '@codesense/auth';
 import { StudentShell } from '../../components/StudentShell';
 
 export default function PracticeChallengePage() {
+  const { completeChallenge } = useUserData();
+  const [submitted, setSubmitted] = useState(false);
   const [code, setCode] = useState(
 `// Problem: Reverse Linked List in Rust
 // Definition for singly-linked list.
@@ -248,14 +251,25 @@ impl Solution {
               </div>
             )}
 
-            <div className="pt-2 flex justify-end">
-              <button
-                onClick={() => alert('Challenge submitted successfully! +50 XP awarded.')}
-                disabled={!testResult}
-                className="px-5 py-2 bg-[#ffb690] text-[#391400] font-bold text-xs rounded-lg hover:brightness-110 disabled:opacity-40 transition-all font-mono"
-              >
-                Submit Solution
-              </button>
+            <div className="pt-2 flex justify-between items-center">
+              {submitted && (
+                <span className="text-secondary font-bold text-xs flex items-center gap-1 font-mono">
+                  <span className="material-symbols-outlined text-sm">check_circle</span>
+                  Submitted! +50 XP Added to Profile
+                </span>
+              )}
+              <div className="ml-auto">
+                <button
+                  onClick={() => {
+                    completeChallenge('reverse-linked-list', 50);
+                    setSubmitted(true);
+                  }}
+                  disabled={!testResult || submitted}
+                  className="px-5 py-2 bg-[#ffb690] text-[#391400] font-bold text-xs rounded-lg hover:brightness-110 disabled:opacity-40 transition-all font-mono shadow-md"
+                >
+                  {submitted ? 'Solution Recorded ✓' : 'Submit Solution (+50 XP)'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

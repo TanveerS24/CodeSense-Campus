@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useUserData } from '@codesense/auth';
 import { StudentShell } from '../../components/StudentShell';
 
 export default function ProjectWorkspacePage() {
+  const { submitProject } = useUserData();
   const [repoUrl, setRepoUrl] = useState('');
   const [demoUrl, setDemoUrl] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -11,6 +13,7 @@ export default function ProjectWorkspacePage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!repoUrl) return;
+    submitProject('kv-store-project', 250);
     setSubmitted(true);
   };
 

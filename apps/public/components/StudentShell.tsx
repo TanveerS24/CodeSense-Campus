@@ -1,9 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useAuth } from '@codesense/auth';
+import { usePathname, useRouter } from 'next/navigation';
+import { useAuth, useUserData } from '@codesense/auth';
 
 const NAV_ITEMS = [
   { label: 'Home', icon: 'home', href: '/dashboard' },
@@ -14,13 +14,106 @@ const NAV_ITEMS = [
   { label: 'Achievements', icon: 'emoji_events', href: '/achievements' },
 ];
 
+const ADMIN_NAV_ITEMS = [
+  { label: 'Admin Console', icon: 'admin_panel_settings', href: '/admin' },
+];
+
 export function StudentShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user, signOut } = useAuth();
+  const router = useRouter();
+  const { isAuthenticated, isLoading, signOut } = useAuth();
+  const { profile } = useUserData();
+  const [countdown, setCountdown] = React.useState(3);
 
-  const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Engineer';
-  const role = user?.user_metadata?.profession_role || user?.user_metadata?.role || 'DEVELOPER';
-  const initials = userName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || 'CS';
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      const timer = setInterval(() => {
+        setCountdown((prev) => {
+          if (prev <= 1) {
+            clearInterval(timer);
+            router.replace('/');
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+
+      return () => clearInterval(timer);
+    }
+  }, [isAuthenticated, isLoading, router]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#071426] flex flex-col items-center justify-center space-y-4 text-[#d7e3fc]">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+        <p className="text-xs font-mono text-on-surface-variant">Verifying session...</p>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-[#071426] flex flex-col items-center justify-center p-6 text-[#d7e3fc] space-y-6 relative overflow-hidden">
+        <div className="absolute inset-0 code-pattern opacity-20 pointer-events-none"></div>
+
+        <div className="w-full max-w-lg bg-[#142032] border border-white/10 rounded-2xl p-8 shadow-2xl space-y-6 relative z-10 text-center flex flex-col items-center">
+          <div className="w-16 h-16 rounded-2xl bg-[#ffb690]/15 border border-[#ffb690]/30 flex items-center justify-center text-[#ffb690] shadow-lg animate-bounce">
+            <span className="material-symbols-outlined text-3xl">lock</span>
+          </div>
+
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-error/15 border border-error/30 rounded-full text-[11px] font-mono text-error font-bold tracking-wider uppercase">
+              <span className="w-1.5 h-1.5 rounded-full bg-error animate-ping"></span>
+              Authentication Required
+            </div>
+            <h2 className="text-2xl md:text-3xl font-bold font-mono tracking-tight text-on-surface">
+              You need to log in to view this page
+            </h2>
+            <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed max-w-md mx-auto">
+              Please sign in to access your developer workspace, learning curriculum, and live cloud environments.
+            </p>
+          </div>
+
+          <div className="w-full bg-[#071426] p-4 rounded-xl border border-white/5 space-y-3 font-mono text-xs">
+            <div className="flex justify-between items-center text-on-surface-variant">
+              <span>Automatic Redirect</span>
+              <span className="text-[#ffb690] font-bold text-sm">
+                Redirecting in <span className="text-base text-primary font-black underline">{countdown}s</span>...
+              </span>
+            </div>
+
+            <div className="w-full bg-white/5 rounded-full h-1.5 overflow-hidden">
+              <div
+                className="bg-gradient-to-r from-primary via-secondary to-[#ffb690] h-1.5 transition-all duration-1000 ease-linear rounded-full"
+                style={{ width: `${(countdown / 3) * 100}%` }}
+              ></div>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3 w-full pt-2">
+            <button
+              onClick={() => router.replace('/')}
+              className="flex-1 px-5 py-3 bg-[#ffb690] text-[#391400] font-bold text-xs font-mono rounded-xl hover:brightness-110 shadow-lg flex items-center justify-center gap-2 transition-all"
+            >
+              <span className="material-symbols-outlined text-base">login</span>
+              Log In Now
+            </button>
+            <button
+              onClick={() => router.replace('/')}
+              className="px-5 py-3 bg-surface-variant border border-white/10 text-on-surface hover:bg-white/10 font-mono text-xs font-semibold rounded-xl transition-all"
+            >
+              Back to Home
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const userName = profile.fullName;
+  const role = profile.role;
+  const initials = profile.initials;
+  const isAdmin = role === 'SUPER_ADMIN' || role === 'ADMIN';
 
   return (
     <div className="min-h-screen flex bg-[#071426] text-[#d7e3fc]">
@@ -31,33 +124,71 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
             <span className="material-symbols-outlined text-primary text-2xl group-hover:scale-110 transition-transform">terminal</span>
             <h1 className="font-bold text-xl text-primary tracking-tight">CodeSense</h1>
           </Link>
+          {isAdmin && (
+            <span className="px-2 py-0.5 rounded bg-error/15 text-error border border-error/30 text-[10px] font-mono font-bold tracking-wider">
+              ADMIN
+            </span>
+          )}
         </div>
 
-        <ul className="flex flex-col gap-2">
-          {NAV_ITEMS.map((item) => {
-            const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition-all duration-200 ${
-                    isActive
-                      ? 'bg-primary-container text-on-primary-container font-semibold'
-                      : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  <span
-                    className="material-symbols-outlined text-[20px]"
-                    style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined}
+        <div className="flex-1 overflow-y-auto space-y-6">
+          <ul className="flex flex-col gap-1.5">
+            {NAV_ITEMS.map((item) => {
+              const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition-all duration-200 ${
+                      isActive
+                        ? 'bg-primary-container text-on-primary-container font-semibold'
+                        : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
+                    }`}
                   >
-                    {item.icon}
-                  </span>
-                  {item.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                    <span
+                      className="material-symbols-outlined text-[20px]"
+                      style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined}
+                    >
+                      {item.icon}
+                    </span>
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Admin Management Section */}
+          {isAdmin && (
+            <div className="pt-2 border-t border-white/10">
+              <span className="px-4 text-[10px] font-mono text-on-surface-variant/70 uppercase tracking-widest font-semibold block mb-2">
+                Administration
+              </span>
+              <ul className="flex flex-col gap-1.5">
+                {ADMIN_NAV_ITEMS.map((item) => {
+                  const isActive = pathname === item.href || pathname.startsWith(item.href);
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition-all duration-200 ${
+                          isActive
+                            ? 'bg-error/20 text-error border border-error/30 font-semibold'
+                            : 'text-on-surface-variant hover:bg-error/10 hover:text-error'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[20px]">
+                          {item.icon}
+                        </span>
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </div>
 
         {/* User Card at bottom */}
         <div className="mt-auto px-1 space-y-2">
@@ -91,6 +222,15 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-4">
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className="px-3 py-1.5 bg-error/15 hover:bg-error/25 border border-error/40 text-error rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 transition-all shadow-sm"
+              >
+                <span className="material-symbols-outlined text-sm">admin_panel_settings</span>
+                Admin Console &rarr;
+              </Link>
+            )}
             <Link
               href="/"
               className="text-xs font-mono text-on-surface-variant hover:text-primary transition-colors"

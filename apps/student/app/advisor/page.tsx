@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '@codesense/auth';
+import { useUserData } from '@codesense/auth';
 import { StudentShell } from '../../components/StudentShell';
 
 interface Message {
   role: 'user' | 'advisor';
   content: string;
   recommendations?: Array<{
+    id?: string;
     title: string;
     reason: string;
     difficulty: string;
@@ -16,16 +17,17 @@ interface Message {
 }
 
 export default function AdvisorPage() {
-  const { user } = useAuth();
-  const meta = user?.user_metadata || {};
-  const userName = meta.full_name || 'Engineer';
-  const role = meta.profession_role || meta.role || 'STUDENT';
-  const location = [meta.city, meta.state, meta.country].filter(Boolean).join(', ');
-  const goal = meta.goal || 'Master Systems Programming & Backend Microservices';
+  const { profile, updateProfile, enrollInCourse } = useUserData();
+  const userName = profile.fullName;
+  const role = profile.role;
+  const location = profile.location;
+  const goal = profile.goal || 'Master Systems Programming & Backend Architecture';
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [editingGoal, setEditingGoal] = useState(false);
+  const [newGoal, setNewGoal] = useState(profile.goal || '');
 
   useEffect(() => {
     // Generate initial personalized greeting and courses based on registered goal & role
@@ -37,12 +39,14 @@ export default function AdvisorPage() {
         content: initialGreeting,
         recommendations: [
           {
+            id: 'c1111111-1111-1111-1111-111111111111',
             title: 'Advanced Rust Systems Architecture',
             reason: `Targeted for your goal: "${goal}". Master zero-cost abstractions, memory management, and concurrent systems.`,
             difficulty: 'Advanced',
             path: '/courses/c1111111-1111-1111-1111-111111111111/learn',
           },
           {
+            id: 'c3333333-3333-3333-3333-333333333333',
             title: 'Distributed Microservices & Cloud Infrastructure',
             reason: `Directly bridges the gap for ${role}s building scalable production backend services.`,
             difficulty: 'Intermediate',
@@ -52,6 +56,12 @@ export default function AdvisorPage() {
       },
     ]);
   }, [userName, role, location, goal]);
+
+  const handleUpdateGoal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await updateProfile({ goal: newGoal });
+    setEditingGoal(false);
+  };
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,10 +80,11 @@ export default function AdvisorPage() {
           content: `Great question regarding "${userText}". To accelerate your progress toward "${goal}" as a ${role}, I recommend focusing on low-latency architectural patterns, high-concurrency event loops, and end-to-end security compliance.`,
           recommendations: [
             {
+              id: 'c4444444-4444-4444-4444-444444444444',
               title: 'Web Application Security & Offensive Defense',
               reason: 'Essential for hardening microservices against adversarial exploits and vulnerability vectors.',
               difficulty: 'Advanced',
-              path: '/courses',
+              path: '/courses/c4444444-4444-4444-4444-444444444444/learn',
             },
           ],
         },
@@ -82,11 +93,18 @@ export default function AdvisorPage() {
     }, 1000);
   };
 
+  const handleStartRecommendation = (rec: { id?: string; path: string }) => {
+    if (rec.id) {
+      enrollInCourse(rec.id);
+    }
+    window.location.href = rec.path;
+  };
+
   return (
     <StudentShell>
       <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-6">
         {/* Header matching Stitch "Learning Advisor" */}
-        <div className="flex items-center justify-between border-b border-white/10 pb-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-6">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-secondary/10 border border-secondary/20 flex items-center justify-center">
               <span className="material-symbols-outlined text-secondary text-2xl">psychology</span>
@@ -94,15 +112,59 @@ export default function AdvisorPage() {
             <div>
               <h2 className="text-2xl font-bold text-on-surface">AI Learning Advisor</h2>
               <p className="text-xs font-mono text-on-surface-variant">
-                Powered by Gemini • Real-Time Skill Gap &amp; Pathway Analysis
+                Personalized Career Pathway for <span className="text-primary font-semibold">{userName}</span>
               </p>
             </div>
           </div>
-          <span className="px-3 py-1 bg-secondary/10 border border-secondary/30 text-secondary text-xs font-mono rounded-full flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
-            Profile Synced
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                setNewGoal(profile.goal || '');
+                setEditingGoal(true);
+              }}
+              className="px-3 py-1 bg-[#142032] border border-white/10 hover:border-white/20 text-on-surface-variant hover:text-on-surface text-xs font-mono rounded-lg transition-all flex items-center gap-1.5"
+            >
+              <span className="material-symbols-outlined text-xs">edit</span>
+              Edit Goal
+            </button>
+            <span className="px-3 py-1 bg-secondary/10 border border-secondary/30 text-secondary text-xs font-mono rounded-full flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+              Profile Synced
+            </span>
+          </div>
         </div>
+
+        {/* Goal Edit Modal */}
+        {editingGoal && (
+          <div className="p-4 bg-[#142032] border border-secondary/30 rounded-xl space-y-3">
+            <h4 className="font-bold text-xs font-mono text-secondary uppercase tracking-wider">
+              Update Target Career Goal
+            </h4>
+            <form onSubmit={handleUpdateGoal} className="flex gap-2">
+              <input
+                type="text"
+                required
+                value={newGoal}
+                onChange={(e) => setNewGoal(e.target.value)}
+                placeholder="e.g. Master Rust systems programming & build distributed databases"
+                className="flex-1 bg-[#0f1c2e] border border-white/10 rounded-lg px-3 py-2 text-xs font-mono text-on-surface placeholder:text-on-surface-variant/40 focus:border-[#ffb690] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 bg-[#ffb690] text-[#391400] font-bold text-xs font-mono rounded-lg hover:brightness-110"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditingGoal(false)}
+                className="px-3 py-2 border border-white/10 rounded-lg text-xs font-mono text-on-surface-variant"
+              >
+                Cancel
+              </button>
+            </form>
+          </div>
+        )}
 
         {/* Chat History */}
         <div className="space-y-4 min-h-[400px]">
@@ -146,12 +208,12 @@ export default function AdvisorPage() {
                           </div>
                           <p className="text-xs text-on-surface-variant">{rec.reason}</p>
                         </div>
-                        <a
-                          href={rec.path}
-                          className="shrink-0 px-3 py-1.5 bg-[#ffb690] text-[#391400] font-mono text-xs font-bold rounded hover:brightness-110"
+                        <button
+                          onClick={() => handleStartRecommendation(rec)}
+                          className="shrink-0 px-3 py-1.5 bg-[#ffb690] text-[#391400] font-mono text-xs font-bold rounded hover:brightness-110 transition-all"
                         >
                           Start &rarr;
-                        </a>
+                        </button>
                       </div>
                     ))}
                   </div>
@@ -181,7 +243,7 @@ export default function AdvisorPage() {
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="px-5 py-2.5 bg-[#ffb690] text-[#391400] rounded-lg font-bold text-xs hover:brightness-110 disabled:opacity-40 transition-all flex items-center gap-1.5"
+              className="px-5 py-2.5 bg-[#ffb690] text-[#391400] rounded-lg font-bold text-xs hover:brightness-110 disabled:opacity-40 transition-all flex items-center gap-1.5 font-mono"
             >
               Send
               <span className="material-symbols-outlined text-sm">send</span>

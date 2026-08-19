@@ -1,10 +1,29 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useUserData } from '@codesense/auth';
 
 export default function LessonViewerPage({ params }: { params: { id: string } }) {
+  const { activeCourse, enrollInCourse, completeLesson } = useUserData();
   const [completed, setCompleted] = useState(false);
+
+  useEffect(() => {
+    if (params.id) {
+      enrollInCourse(params.id);
+    }
+  }, [params.id, enrollInCourse]);
+
+  const courseTitle = activeCourse?.courseTitle || 'Advanced Rust Concepts & Systems Architecture';
+  const progressPct = activeCourse?.progressPercent || (completed ? 25 : 0);
+
+  const handleToggleComplete = () => {
+    const nextState = !completed;
+    setCompleted(nextState);
+    if (nextState) {
+      completeLesson(params.id, 'lesson-4-1', 100);
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#071426] text-[#d7e3fc]">
@@ -21,37 +40,42 @@ export default function LessonViewerPage({ params }: { params: { id: string } })
           <div className="h-4 w-px bg-white/10"></div>
           <div>
             <h1 className="text-sm font-bold text-on-surface truncate max-w-md">
-              Course ID: {params.id} — Advanced Rust Concepts
+              {courseTitle}
             </h1>
-            <p className="text-[11px] font-mono text-on-surface-variant">Lesson 4.1: Lifetime Annotations</p>
+            <p className="text-[11px] font-mono text-on-surface-variant">Lesson 4.1: Lifetime Annotations &amp; Ownership</p>
           </div>
         </div>
 
         <div className="flex items-center gap-4">
           <div className="hidden md:flex items-center gap-3">
-            <span className="text-xs font-mono text-on-surface-variant">Module Progress: 35%</span>
-            <div className="w-32 bg-[#293549] rounded-full h-1.5">
-              <div className="bg-secondary h-1.5 rounded-full w-[35%]"></div>
+            <span className="text-xs font-mono text-on-surface-variant">
+              Progress: {progressPct}%
+            </span>
+            <div className="w-32 bg-[#293549] rounded-full h-1.5 overflow-hidden">
+              <div
+                className="bg-secondary h-1.5 rounded-full transition-all duration-300"
+                style={{ width: `${progressPct}%` }}
+              ></div>
             </div>
           </div>
 
           <button
-            onClick={() => setCompleted(!completed)}
+            onClick={handleToggleComplete}
             className={`px-4 py-2 rounded-lg font-mono text-xs font-semibold flex items-center gap-2 transition-all ${
               completed
                 ? 'bg-secondary/20 text-secondary border border-secondary/40'
-                : 'bg-[#ffb690] text-[#391400] hover:brightness-110'
+                : 'bg-[#ffb690] text-[#391400] hover:brightness-110 shadow-md'
             }`}
           >
             <span className="material-symbols-outlined text-sm">
               {completed ? 'check_circle' : 'task_alt'}
             </span>
-            {completed ? 'Completed' : 'Mark as Complete'}
+            {completed ? 'Completed (+100 XP)' : 'Mark as Complete'}
           </button>
         </div>
       </header>
 
-      {/* Main Split-Pane Reader & IDE Layout matching Stitch "Lesson Viewer" */}
+      {/* Main Split-Pane Reader & IDE Layout */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0">
         {/* Left: Reader Content */}
         <div className="lg:col-span-6 p-8 overflow-y-auto border-r border-white/10 max-h-[calc(100vh-64px)]">
@@ -96,12 +120,15 @@ export default function LessonViewerPage({ params }: { params: { id: string } })
             </div>
 
             <div className="pt-8 border-t border-white/10 flex justify-between items-center">
-              <button className="px-4 py-2 border border-white/10 rounded-lg text-xs font-mono text-on-surface-variant hover:bg-white/5">
-                &larr; Previous Lesson
-              </button>
+              <Link
+                href="/dashboard"
+                className="px-4 py-2 border border-white/10 rounded-lg text-xs font-mono text-on-surface-variant hover:bg-white/5"
+              >
+                &larr; Back to Dashboard
+              </Link>
               <Link
                 href="/practice"
-                className="px-5 py-2.5 bg-[#ffb690] text-[#391400] font-bold text-xs rounded-lg hover:brightness-110 transition-all flex items-center gap-1.5"
+                className="px-5 py-2.5 bg-[#ffb690] text-[#391400] font-bold text-xs rounded-lg hover:brightness-110 transition-all flex items-center gap-1.5 font-mono shadow-md"
               >
                 Go to Coding Challenge &rarr;
               </Link>
